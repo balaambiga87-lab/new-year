@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import NextImage from "next/image";
 import { Music } from "lucide-react";
 import { personal } from "@/config/personal";
 import {
   DEFAULT_BOUQUET_ADJUSTMENTS,
   DEFAULT_IMAGE_ADJUSTMENTS,
   getImageStyle,
+  shouldBypassImageOptimizer,
   type GalleryContent,
   type GalleryItem,
 } from "@/lib/content-types";
@@ -151,7 +153,7 @@ const LOOPWELL_CSS = `
 @media (max-width:560px){.loopwell-grid{grid-template-columns:minmax(0,1fr)}}
 .loopwell-grid-card{display:flex;flex-direction:column;align-items:stretch;width:100%;border-radius:20px;overflow:hidden;background:rgba(253,252,245,.92);border:1px solid rgba(74,47,58,.14);box-shadow:0 16px 38px -22px rgba(29,33,64,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);text-align:center;transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease}
 .loopwell-grid-card:hover{transform:translateY(-4px);box-shadow:0 24px 44px -22px rgba(29,33,64,.48)}
-.loopwell-grid-img-wrap{display:block;width:100%;aspect-ratio:4/3;max-height:30vh;padding:0;background:rgba(255,252,246,.95);overflow:hidden}
+.loopwell-grid-img-wrap{position:relative;display:block;width:100%;aspect-ratio:4/3;max-height:30vh;padding:0;background:rgba(255,252,246,.95);overflow:hidden}
 .loopwell-grid-img-wrap img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 45%}
 .loopwell-grid-meta{display:flex;flex-direction:column;align-items:center;gap:4px;padding:clamp(11px,1.5vh,16px) clamp(14px,1.8vw,20px);border-top:1px solid rgba(74,47,58,.1)}
 .loopwell-grid-name{font-family:Newsreader,serif;font-style:italic;font-size:clamp(21px,1.8vw,26px);color:var(--plum);line-height:1.1}
@@ -159,7 +161,7 @@ const LOOPWELL_CSS = `
 .loopwell-grid-foot{display:flex;justify-content:center;align-items:center;padding-top:clamp(4px,1vh,10px)}
 .loopwell-lb{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:clamp(16px,4vw,36px);background:rgba(42,24,32,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .loopwell-lb-card{position:relative;display:flex;flex-direction:column;width:100%;max-width:580px;max-height:90svh;overflow-y:auto;border-radius:24px;background:var(--cream);color:var(--plum);box-shadow:0 30px 70px -24px rgba(0,0,0,.55)}
-.loopwell-lb-img-wrap{display:block;width:100%;aspect-ratio:4/3;max-height:min(56svh,460px);padding:0;overflow:hidden;border-radius:24px 24px 0 0;background:rgba(255,252,246,.98)}
+.loopwell-lb-img-wrap{position:relative;display:block;width:100%;aspect-ratio:4/3;max-height:min(56svh,460px);padding:0;overflow:hidden;border-radius:24px 24px 0 0;background:rgba(255,252,246,.98)}
 .loopwell-lb-img-wrap img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 45%;border-radius:0}
 .loopwell-lb-info{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:clamp(16px,2.4vh,24px) clamp(18px,3vw,28px);border-top:1px solid rgba(74,47,58,.12)}
 .loopwell-lb-word{font-family:Newsreader,serif;font-style:italic;font-size:clamp(28px,3vw,40px);line-height:1.02;letter-spacing:-.02em}
@@ -1717,7 +1719,7 @@ export default function Gallery({
                     </button>
                     <div className="lw-panel-body">
                       <div className="lw-photo-mat">
-                        <img data-el="panelImg" alt="" />
+                        <img data-el="panelImg" alt="" decoding="async" />
                       </div>
                       <div className="lw-detail">
                         <div className="lw-desc">
@@ -1788,9 +1790,13 @@ export default function Gallery({
                 aria-label={`View ${s.displayName}`}
               >
                 <div className="loopwell-grid-img-wrap">
-                  <img
+                  <NextImage
                     src={s.photoUrl}
                     alt={s.displayName}
+                    fill
+                    loading="lazy"
+                    sizes="(max-width: 560px) 100vw, (max-width: 960px) 50vw, 33vw"
+                    unoptimized={shouldBypassImageOptimizer(s.photoUrl)}
                     style={getImageStyle(s.imageAdjust, DEFAULT_BOUQUET_ADJUSTMENTS)}
                   />
                 </div>
@@ -1825,9 +1831,12 @@ export default function Gallery({
               </svg>
             </button>
             <div className="loopwell-lb-img-wrap">
-              <img
+              <NextImage
                 src={activeLightbox.photoUrl}
                 alt={activeLightbox.displayName}
+                fill
+                sizes="(max-width: 768px) 100vw, 580px"
+                unoptimized={shouldBypassImageOptimizer(activeLightbox.photoUrl)}
                 style={getImageStyle(activeLightbox.imageAdjust, DEFAULT_BOUQUET_ADJUSTMENTS)}
               />
             </div>
@@ -1835,11 +1844,15 @@ export default function Gallery({
               <p className="loopwell-lb-word">{activeLightbox.displayName}</p>
               <p className="loopwell-lb-desc">{activeLightbox.description}</p>
               {activeLightbox.memoryUrl && (
-                <div className="h-[120px] w-[160px] overflow-hidden rounded-[10px] border border-[#4a2f3a]/15 bg-white p-1">
-                  <img
+                <div className="relative h-[120px] w-[160px] overflow-hidden rounded-[10px] border border-[#4a2f3a]/15 bg-white p-1">
+                  <NextImage
                     className="loopwell-lb-thumb"
                     src={activeLightbox.memoryUrl}
                     alt={activeLightbox.displayName}
+                    fill
+                    loading="lazy"
+                    sizes="160px"
+                    unoptimized={shouldBypassImageOptimizer(activeLightbox.memoryUrl)}
                     style={getImageStyle(activeLightbox.memoryAdjust, { ...DEFAULT_IMAGE_ADJUSTMENTS, fit: "contain" })}
                   />
                 </div>

@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Leaf, Paperclip, Sparkles, Star } from "lucide-react";
 import { personal } from "@/config/personal";
-import { getImageStyle, type NoteContent } from "@/lib/content-types";
+import { getImageStyle, shouldBypassImageOptimizer, type NoteContent } from "@/lib/content-types";
 import Button from "./Button";
 
 const grain = {
@@ -226,9 +227,13 @@ export default function Note({
             )}
             {content?.imageUrl?.trim() && (
               <div className="relative mt-5 h-48 w-full overflow-hidden rounded-xl border border-ink/15 bg-white">
-                <img
+                <Image
                   src={content.imageUrl}
                   alt="Personal note photo"
+                  fill
+                  loading="lazy"
+                  sizes="(max-width: 768px) 100vw, 448px"
+                  unoptimized={shouldBypassImageOptimizer(content.imageUrl)}
                   style={getImageStyle(content.imageAdjust)}
                 />
               </div>

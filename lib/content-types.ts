@@ -260,6 +260,32 @@ export function isSafeMediaUrl(url: string, allowEmpty = true): boolean {
   }
 }
 
+const OPTIMIZED_REMOTE_HOSTS = new Set([
+  "images.higgs.ai",
+  "d8j0ntlcm91z4.cloudfront.net",
+]);
+
+/**
+ * Returns true when Next.js Image Optimization should be bypassed so custom/unknown
+ * external hosts or dynamic API upload routes never fail with 400/unconfigured host errors.
+ */
+export function shouldBypassImageOptimizer(url: string): boolean {
+  const raw = url.trim();
+  if (!raw) return true;
+  if (raw.startsWith("/api/uploads/")) return true;
+  if (raw.startsWith("/") && !raw.startsWith("//")) return false;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:") return true;
+    const host = parsed.hostname.toLowerCase();
+    if (OPTIMIZED_REMOTE_HOSTS.has(host)) return false;
+    if (host.endsWith(".public.blob.vercel-storage.com")) return false;
+    return true;
+  } catch {
+    return true;
+  }
+}
+
 export function isSafeHexColor(value: string, allowEmpty = true): boolean {
   const raw = value.trim();
   if (!raw) return allowEmpty;

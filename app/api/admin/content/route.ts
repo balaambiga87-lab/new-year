@@ -26,10 +26,23 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  const result = await writeSiteContent(body);
-  if (!result.ok) {
-    return NextResponse.json({ error: result.errors[0] || "Validation failed.", errors: result.errors }, { status: 400 });
+  try {
+    const result = await writeSiteContent(body);
+    if (!result.ok) {
+      return NextResponse.json({ error: result.errors[0] || "Validation failed.", errors: result.errors }, { status: 400 });
+    }
+    return NextResponse.json({ ok: true, content: result.content });
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (process.env.VERCEL === "1" || code === "EROFS" || code === "EACCES") {
+      return NextResponse.json(
+        {
+          error:
+            "Vercel serverless filesystem is read-only, so runtime edits cannot persist to data/site-content.json without a database (e.g. Vercel KV / Postgres).",
+        },
+        { status: 503 }
+      );
+    }
+    return NextResponse.json({ error: "Could not save content." }, { status: 500 });
   }
-
-  return NextResponse.json({ ok: true, content: result.content });
 }

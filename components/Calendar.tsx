@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, HelpCircle, Loader2, Smile, Sparkles, Star } from "lucide-react";
 import { personal } from "@/config/personal";
-import { getImageStyle, type PublicCalendarContent } from "@/lib/content-types";
+import { getImageStyle, shouldBypassImageOptimizer, type PublicCalendarContent } from "@/lib/content-types";
 import Button from "./Button";
 
 type CalendarProps = {
@@ -163,9 +164,13 @@ export default function Calendar({ onNext, content, previewMode = false }: Calen
 
           {content?.imageUrl?.trim() && (
             <div className="relative h-36 w-full overflow-hidden rounded-xl border border-ink/15 bg-white">
-              <img
+              <Image
                 src={content.imageUrl}
                 alt="Calendar memory"
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, 448px"
+                unoptimized={shouldBypassImageOptimizer(content.imageUrl)}
                 style={getImageStyle(content.imageAdjust)}
               />
             </div>

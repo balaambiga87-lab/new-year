@@ -1,5 +1,6 @@
 "use client";
-import { getImageStyle, type ThemeContent } from "@/lib/content-types";
+import Image from "next/image";
+import { getImageStyle, shouldBypassImageOptimizer, type ThemeContent } from "@/lib/content-types";
 
 const POSTER_URL =
   "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260831_223518_f11bfa03-4e65-47e1-a4a7-30e42a7a8c2f.png&w=1920&q=85";
@@ -18,28 +19,35 @@ export default function Background({ theme }: { theme?: ThemeContent }) {
       style={{ backgroundColor: bgColor }}
     >
       {customImage ? (
-        <img
+        <Image
           src={customImage}
           alt=""
-          className="absolute inset-0 saturate-[0.95] contrast-[1.02]"
+          fill
+          priority
+          sizes="100vw"
+          unoptimized={shouldBypassImageOptimizer(customImage)}
+          className="saturate-[0.95] contrast-[1.02]"
           style={getImageStyle(theme?.backgroundImageAdjust)}
         />
       ) : (
         <>
-          {/* Static poster fallback for instant paint and reduced-motion users */}
-          <img
+          {/* Prioritized static poster fallback for instant LCP paint and reduced-motion users */}
+          <Image
             src={POSTER_URL}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover saturate-[0.9] contrast-[1.02] brightness-[1.02]"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover saturate-[0.9] contrast-[1.02] brightness-[1.02]"
           />
 
-          {/* Ambient looping greenhouse video adapted for the scrapbook site */}
+          {/* Ambient looping greenhouse video; preload=metadata avoids starving above-the-fold images */}
           <video
             autoPlay
             muted
             loop
             playsInline
-            preload="auto"
+            preload="metadata"
             poster={POSTER_URL}
             className="absolute inset-0 h-full w-full object-cover saturate-[0.9] contrast-[1.02] brightness-[1.02] motion-reduce:hidden"
           >

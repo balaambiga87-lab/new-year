@@ -67,17 +67,31 @@ export async function POST(req: Request) {
     );
   }
 
-  await fs.mkdir(UPLOAD_DIR, { recursive: true });
-  const filename = `${crypto.randomUUID()}.${ext}`;
-  const target = path.join(UPLOAD_DIR, filename);
-  const buffer = Buffer.from(await file.arrayBuffer());
-  await fs.writeFile(target, buffer);
+  try {
+    await fs.mkdir(UPLOAD_DIR, { recursive: true });
+    const filename = `${crypto.randomUUID()}.${ext}`;
+    const target = path.join(UPLOAD_DIR, filename);
+    const buffer = Buffer.from(await file.arrayBuffer());
+    await fs.writeFile(target, buffer);
 
-  return NextResponse.json({
-    ok: true,
-    url: `/api/uploads/${filename}`,
-    kind: rule.kind,
-    filename,
-    size: file.size,
-  });
+    return NextResponse.json({
+      ok: true,
+      url: `/api/uploads/${filename}`,
+      kind: rule.kind,
+      filename,
+      size: file.size,
+    });
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (process.env.VERCEL === "1" || code === "EROFS" || code === "EACCES") {
+      return NextResponse.json(
+        {
+          error:
+            "Local filesystem uploads are read-only on Vercel. Connect persistent cloud storage (e.g. Vercel Blob) or paste a hosted https:// image URL instead.",
+        },
+        { status: 503 }
+      );
+    }
+    return NextResponse.json({ error: "Failed to store uploaded file." }, { status: 500 });
+  }
 }

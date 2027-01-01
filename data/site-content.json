@@ -58,7 +58,7 @@
       {
         "id": "rose",
         "name": "Random",
-        "imageUrl": "/api/uploads/f4533a56-21aa-48f8-870d-830452091c7c.jpeg",
+        "imageUrl": "/gallery/rose.webp",
         "imageAdjust": {
           "width": 100,
           "height": 100,
@@ -86,7 +86,7 @@
       {
         "id": "tulip",
         "name": "recharge",
-        "imageUrl": "/api/uploads/5891b973-fbb5-4125-af96-3a4118cf6001.jpeg",
+        "imageUrl": "/gallery/tulip.webp",
         "imageAdjust": {
           "width": 100,
           "height": 100,
@@ -114,7 +114,7 @@
       {
         "id": "daisy",
         "name": "bestie",
-        "imageUrl": "/api/uploads/a005acd5-e313-4cb8-b7c6-d1ff95fdea7f.jpeg",
+        "imageUrl": "/gallery/daisy.webp",
         "imageAdjust": {
           "width": 103,
           "height": 125,
@@ -142,7 +142,7 @@
       {
         "id": "lavender",
         "name": "onam",
-        "imageUrl": "/api/uploads/fc37546c-0727-438e-94df-ae73dc32e477.jpeg",
+        "imageUrl": "/gallery/lavender.webp",
         "imageAdjust": {
           "width": 107,
           "height": 105,
@@ -170,7 +170,7 @@
       {
         "id": "sunflower",
         "name": "again same hacakthon",
-        "imageUrl": "/api/uploads/dafb196c-fad6-4663-a8b2-896dc78a0a47.jpeg",
+        "imageUrl": "/gallery/sunflower.webp",
         "imageAdjust": {
           "width": 100,
           "height": 100,
@@ -198,7 +198,7 @@
       {
         "id": "bluebell",
         "name": "best pic",
-        "imageUrl": "/api/uploads/b45a9de8-279a-447f-83cf-66a9f9c371e1.jpeg",
+        "imageUrl": "/gallery/bluebell.webp",
         "imageAdjust": {
           "width": 100,
           "height": 100,
