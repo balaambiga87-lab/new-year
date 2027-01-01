@@ -1,0 +1,262 @@
+{
+  "settings": {
+    "siteTitle": "The Little World of You",
+    "friendName": "Bestie"
+  },
+  "calendar": {
+    "heading": "Well, look who made it here! 👀",
+    "question": "Let's see how good your memory really is...",
+    "description": "Do you remember the month we first talked? Come on, this should be easy! 😉",
+    "teaser": "Get this right to unlock the next little surprise. There's more magic waiting for you! 💌",
+    "imageUrl": "",
+    "imageAdjust": {
+      "width": 100,
+      "height": 100,
+      "scale": 1,
+      "posX": 50,
+      "posY": 50,
+      "offsetX": 0,
+      "offsetY": 0,
+      "fit": "cover"
+    },
+    "correctMonth": "December",
+    "exactDate": "",
+    "hint": "Oops! Not quite. Dig a little deeper into those memories. You might need another clue! 🤭",
+    "successMessage": "Okayyy, you do remember! Looks like your memory isn't that bad after all. ✨",
+    "incorrectMessage": "Not quite that month — give it another guess!",
+    "buttonText": "Let's see if you remember!",
+    "inputPlaceholder": "Enter the month..."
+  },
+  "note": {
+    "heading": "Things I probably don't say enough...",
+    "closedTitle": "Hey Deepika! 👀",
+    "closedSubtitle": "There's a little something waiting for you...",
+    "envelopeButtonText": "Open your postcard ✨",
+    "openButtonText": "Open the camera roll",
+    "imageUrl": "",
+    "imageAdjust": {
+      "width": 100,
+      "height": 100,
+      "scale": 1,
+      "posX": 50,
+      "posY": 50,
+      "offsetX": 0,
+      "offsetY": 0,
+      "fit": "cover"
+    },
+    "paragraphs": [
+      "hii dii",
+      "happy new year ...romba nandri for tolerating me and una mari frd kedaika nejamaley i am grateful....very very sorry nee sona mari na naraya time una hurt panirupa but adhu elame venum nu pannala very sorry....and i really want to keep this frdship for more and more years.....and vera ena sola u are such a beautiful soul....eppadiyum i know who is ur bestfrd na ila mattum theriyum but still nee en bestfrd dhan epome"
+    ],
+    "closingMessage": ""
+  },
+  "gallery": {
+    "heading": "CLICK THE BOUQUET TO VIEW THE IMAGE",
+    "allPhotosButtonText": "See All Photos ✨",
+    "playSongButtonText": "Play your song",
+    "items": [
+      {
+        "id": "rose",
+        "name": "Random",
+        "imageUrl": "/api/uploads/f4533a56-21aa-48f8-870d-830452091c7c.jpeg",
+        "imageAdjust": {
+          "width": 100,
+          "height": 100,
+          "scale": 1,
+          "posX": 50,
+          "posY": 45,
+          "offsetX": 0,
+          "offsetY": 0,
+          "fit": "cover"
+        },
+        "memoryUrl": "/photos/1.svg",
+        "memoryAdjust": {
+          "width": 100,
+          "height": 100,
+          "scale": 1,
+          "posX": 50,
+          "posY": 50,
+          "offsetX": 0,
+          "offsetY": 0,
+          "fit": "contain"
+        },
+        "description": "Random best pic",
+        "styleIndex": 0
+      },
+      {
+        "id": "tulip",
+        "name": "recharge",
+        "imageUrl": "/api/uploads/5891b973-fbb5-4125-af96-3a4118cf6001.jpeg",
+        "imageAdjust": {
+          "width": 100,
+          "height": 100,
+          "scale": 1,
+          "posX": 50,
+          "posY": 45,
+          "offsetX": 0,
+          "offsetY": 0,
+          "fit": "cover"
+        },
+        "memoryUrl": "/photos/2.svg",
+        "memoryAdjust": {
+          "width": 100,
+          "height": 100,
+          "scale": 1,
+          "posX": 50,
+          "posY": 50,
+          "offsetX": 0,
+          "offsetY": 0,
+          "fit": "contain"
+        },
+        "description": "Best Three days with lot of memories",
+        "styleIndex": 1
+      },
+      {
+        "id": "daisy",
+        "name": "bestie",
+        "imageUrl": "/api/uploads/a005acd5-e313-4cb8-b7c6-d1ff95fdea7f.jpeg",
+        "imageAdjust": {
+          "width": 103,
+          "height": 125,
+          "scale": 1,
+          "posX": 50,
+          "posY": 45,
+          "offsetX": 0,
+          "offsetY": 0,
+          "fit": "cover"
+        },
+        "memoryUrl": "/photos/3.svg",
+        "memoryAdjust": {
+          "width": 102,
+          "height": 100,
+          "scale": 0.95,
+          "posX": 50,
+          "posY": 50,
+          "offsetX": 0,
+          "offsetY": 0,
+          "fit": "contain"
+        },
+        "description": "Went for a hackthon but did a more of photo shoots than doing coding",
+        "styleIndex": 2
+      },
+      {
+        "id": "lavender",
+        "name": "onam",
+        "imageUrl": "/api/uploads/fc37546c-0727-438e-94df-ae73dc32e477.jpeg",
+        "imageAdjust": {
+          "width": 107,
+          "height": 105,
+          "scale": 0.9,
+          "posX": 50,
+          "posY": 50,
+          "offsetX": 0,
+          "offsetY": 0,
+          "fit": "fill"
+        },
+        "memoryUrl": "/photos/4.svg",
+        "memoryAdjust": {
+          "width": 100,
+          "height": 102,
+          "scale": 1,
+          "posX": 50,
+          "posY": 50,
+          "offsetX": 0,
+          "offsetY": 0,
+          "fit": "contain"
+        },
+        "description": "Just us minikifying",
+        "styleIndex": 3
+      },
+      {
+        "id": "sunflower",
+        "name": "again same hacakthon",
+        "imageUrl": "/api/uploads/dafb196c-fad6-4663-a8b2-896dc78a0a47.jpeg",
+        "imageAdjust": {
+          "width": 100,
+          "height": 100,
+          "scale": 1,
+          "posX": 50,
+          "posY": 45,
+          "offsetX": 0,
+          "offsetY": 0,
+          "fit": "cover"
+        },
+        "memoryUrl": "/photos/5.svg",
+        "memoryAdjust": {
+          "width": 100,
+          "height": 100,
+          "scale": 1,
+          "posX": 50,
+          "posY": 50,
+          "offsetX": 0,
+          "offsetY": 0,
+          "fit": "contain"
+        },
+        "description": "More and More photoshoots...one hackthon endless memories",
+        "styleIndex": 4
+      },
+      {
+        "id": "bluebell",
+        "name": "best pic",
+        "imageUrl": "/api/uploads/b45a9de8-279a-447f-83cf-66a9f9c371e1.jpeg",
+        "imageAdjust": {
+          "width": 100,
+          "height": 100,
+          "scale": 1,
+          "posX": 50,
+          "posY": 45,
+          "offsetX": 0,
+          "offsetY": 0,
+          "fit": "cover"
+        },
+        "memoryAdjust": {
+          "width": 100,
+          "height": 100,
+          "scale": 1,
+          "posX": 50,
+          "posY": 50,
+          "offsetX": 0,
+          "offsetY": 0,
+          "fit": "contain"
+        },
+        "description": "You are beautiful than you ever think",
+        "styleIndex": 5
+      }
+    ]
+  },
+  "music": {
+    "heading": "Somehow,u fit best into these lines",
+    "type": "spotify",
+    "spotifyUrl": "https://open.spotify.com/track/0sMveuaRdkEHZpCHpCAhvt?si=3d5cea96226541e7",
+    "audioUrl": "",
+    "title": "",
+    "artist": "",
+    "clipStart": "1:40",
+    "clipEnd": "2:10",
+    "description": "The moment this plays, I think of your questionable singing.",
+    "playButtonText": "Play your song"
+  },
+  "theme": {
+    "backgroundImageUrl": "",
+    "backgroundImageAdjust": {
+      "width": 100,
+      "height": 100,
+      "scale": 1,
+      "posX": 50,
+      "posY": 50,
+      "offsetX": 0,
+      "offsetY": 0,
+      "fit": "cover"
+    },
+    "backgroundColor": "#e9f0ea",
+    "primaryColor": "#ffd84d",
+    "accentColor": "#ff5a3c",
+    "paperColor": "#fdfcf5",
+    "textColor": "#1d2140",
+    "calendarBg": "",
+    "noteBg": "",
+    "galleryBg": "",
+    "songBg": ""
+  },
+  "updatedAt": "2027-01-01T05:34:34.289Z"
+}

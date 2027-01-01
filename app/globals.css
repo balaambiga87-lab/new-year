@@ -1,0 +1,21 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+html{scroll-behavior:smooth}
+body{@apply bg-[#e9f0ea] text-ink font-body overflow-x-hidden}
+.paper{background:#fdfcf5 repeating-linear-gradient(transparent 0 35px,#c9d6f5 35px 36px)}
+.tape{position:absolute;top:-12px;left:50%;width:90px;height:26px;margin-left:-45px;transform:rotate(-4deg);background:rgba(255,216,77,.85)}
+.scrapbook-dots{background-image:radial-gradient(rgba(29,33,64,.09) 1px,transparent 1px);background-size:22px 22px}
+.heading-halo{text-shadow:0 2px 14px rgba(253,252,245,.9),0 1px 0 rgba(253,252,245,.95)}
+@keyframes bgFadeIn{from{opacity:0}to{opacity:1}}
+.bg-fade-in{animation:bgFadeIn 1.15s cubic-bezier(0.16,1,0.3,1) both}
+@keyframes vinylSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.vinyl-disc{animation:vinylSpin 5s linear infinite;animation-play-state:paused}
+.vinyl-disc.is-playing{animation-play-state:running}
+.scrap-range{-webkit-appearance:none;appearance:none;height:10px;border-radius:999px;border:2px solid #1d2140;cursor:pointer;outline:none}
+.scrap-range:disabled{cursor:not-allowed;opacity:.55}
+.scrap-range:focus-visible{outline:3px solid #ff5a3c;outline-offset:3px}
+.scrap-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:999px;background:#ffd84d;border:2px solid #1d2140;box-shadow:1px 1px 0 #1d2140;transition:transform .12s ease}
+.scrap-range::-webkit-slider-thumb:hover{transform:scale(1.12)}
+.scrap-range::-moz-range-thumb{width:18px;height:18px;border-radius:999px;background:#ffd84d;border:2px solid #1d2140;box-shadow:1px 1px 0 #1d2140;transition:transform .12s ease}
+.scrap-range::-moz-range-thumb:hover{transform:scale(1.12)}
+@media (prefers-reduced-motion:reduce){.bg-fade-in,.vinyl-disc{animation:none}}
+button:focus-visible{outline:3px solid #ff5a3c;outline-offset:4px}
