@@ -2,7 +2,6 @@ import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -23,10 +22,6 @@ const ALLOWED_EXTENSIONS: Record<string, { kind: "image" | "audio"; mimes: strin
 };
 
 export async function POST(req: Request) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
 
   let formData: FormData;
   try {
