@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import NextImage from "next/image";
-import { Music } from "lucide-react";
+import { Loader2, Music } from "lucide-react";
 import { personal } from "@/config/personal";
 import {
   DEFAULT_BOUQUET_ADJUSTMENTS,
@@ -110,7 +110,8 @@ const LOOPWELL_CSS = `
 .loopwell-root .lw-close:hover{opacity:1;transform:rotate(90deg)}
 .loopwell-root .lw-close svg{width:14px;height:14px}
 .loopwell-root .lw-panel-body{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto}
-.loopwell-root .lw-photo-mat{display:block;width:100%;aspect-ratio:4/3;max-height:min(45svh,380px);padding:0;overflow:hidden;background:rgba(255,250,242,.96);flex:none}
+.loopwell-root .lw-photo-mat{position:relative;display:block;width:100%;aspect-ratio:4/3;max-height:min(45svh,380px);padding:0;overflow:hidden;background:rgba(255,250,242,.96);flex:none}
+.loopwell-root .lw-photo-loader{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:rgba(255,250,242,.65);color:var(--plum);pointer-events:none}
 .loopwell-root .lw-photo-mat img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 45%;border-radius:0}
 .loopwell-root .lw-detail{display:flex;flex-direction:column}
 .loopwell-root .lw-desc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:clamp(12px,1.8vh,18px) clamp(16px,2.4vw,24px);border-top:1px solid var(--lw-card-border,rgba(255,243,230,.24))}
@@ -771,8 +772,31 @@ export default function Gallery({
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const hasBootedRef = useRef(false);
+  const loadedUrlsRef = useRef<Set<string>>(new Set());
   const [showAll, setShowAll] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
+  const [activeCardIdx, setActiveCardIdx] = useState(0);
+  const [imgLoading, setImgLoading] = useState(false);
+
+  const safeActiveIdx = Math.min(activeCardIdx, Math.max(0, totalCount - 1));
+  const activeSlide = dynamicSlides[safeActiveIdx];
+  const nextSlide = totalCount > 1 ? dynamicSlides[(safeActiveIdx + 1) % totalCount] : null;
+  const activePhotoUrl = activeSlide?.photoUrl ?? "";
+  const nextPhotoUrl = nextSlide?.photoUrl ?? "";
+
+  // Show a subtle loading indicator only if the active image takes >100ms and isn't already cached
+  useEffect(() => {
+    if (showAll || !activePhotoUrl || loadedUrlsRef.current.has(activePhotoUrl)) {
+      setImgLoading(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      if (!loadedUrlsRef.current.has(activePhotoUrl)) {
+        setImgLoading(true);
+      }
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [activePhotoUrl, showAll]);
 
   useEffect(() => {
     if (lightbox === null) return;
@@ -808,7 +832,6 @@ export default function Gallery({
     const panelEl = q1<HTMLElement>("[data-el='panel']");
     const panelWordEl = q1<HTMLParagraphElement>("[data-el='panelWord']");
     const panelDescEl = q1<HTMLParagraphElement>("[data-el='panelDesc']");
-    const panelImgEl = q1<HTMLImageElement>("[data-el='panelImg']");
     const panelNumEl = q1<HTMLElement>("[data-el='panelNum']");
     const panelAllEl = q1<HTMLButtonElement>("[data-el='panelAll']");
     const panelPrevBtn = q1<HTMLButtonElement>("[data-el='panelPrev']");
@@ -830,7 +853,6 @@ export default function Gallery({
       !panelEl ||
       !panelWordEl ||
       !panelDescEl ||
-      !panelImgEl ||
       !panelNumEl ||
       !panelAllEl ||
       !panelPrevBtn ||
@@ -1284,7 +1306,6 @@ export default function Gallery({
         !numEl ||
         !panelWordEl ||
         !panelDescEl ||
-        !panelImgEl ||
         !panelNumEl ||
         !panelAllEl ||
         !nextPhotoWrapEl ||
@@ -1293,6 +1314,7 @@ export default function Gallery({
         return;
       }
       shown = i;
+      setActiveCardIdx(i);
       const s = dynamicSlides[i];
       const n = String(i + 1).padStart(2, "0");
       const activePhotoIdx = Math.min(state.photoIdx, Math.max(0, s.photos.length - 1));
@@ -1300,18 +1322,6 @@ export default function Gallery({
       numEl.textContent = n;
       panelWordEl.textContent = s.displayName;
       panelDescEl.textContent = activePhoto?.description || s.description;
-      panelImgEl.src = activePhoto?.src || s.photoUrl;
-      panelImgEl.alt = s.displayName;
-      const imgStyle = getImageStyle(
-        activePhoto?.adjust ?? s.imageAdjust,
-        activePhotoIdx === 0 ? DEFAULT_BOUQUET_ADJUSTMENTS : { ...DEFAULT_IMAGE_ADJUSTMENTS, fit: "contain" }
-      );
-      panelImgEl.style.width = imgStyle.width;
-      panelImgEl.style.height = imgStyle.height;
-      panelImgEl.style.objectFit = imgStyle.objectFit;
-      panelImgEl.style.objectPosition = imgStyle.objectPosition;
-      panelImgEl.style.transform = imgStyle.transform;
-      panelImgEl.style.transformOrigin = imgStyle.transformOrigin;
       panelNumEl.textContent = n;
       const isLast = i === totalCount - 1;
       nextPhotoWrapEl.style.display = "flex";
@@ -1719,7 +1729,46 @@ export default function Gallery({
                     </button>
                     <div className="lw-panel-body">
                       <div className="lw-photo-mat">
-                        <img data-el="panelImg" alt="" decoding="async" />
+                        {activeSlide && (
+                          <NextImage
+                            key={activeSlide.key}
+                            src={activeSlide.photoUrl}
+                            alt={activeSlide.displayName}
+                            fill
+                            priority
+                            sizes="(max-width: 768px) 92vw, 540px"
+                            unoptimized={shouldBypassImageOptimizer(activeSlide.photoUrl)}
+                            style={getImageStyle(activeSlide.imageAdjust, DEFAULT_BOUQUET_ADJUSTMENTS)}
+                            onLoad={() => {
+                              loadedUrlsRef.current.add(activeSlide.photoUrl);
+                              setImgLoading(false);
+                            }}
+                            onError={() => setImgLoading(false)}
+                          />
+                        )}
+                        {imgLoading && (
+                          <div className="lw-photo-loader" aria-live="polite" aria-label="Loading photograph">
+                            <Loader2 size={24} className="animate-spin opacity-70" />
+                          </div>
+                        )}
+                        {/* Background preload for ONLY the next bouquet's optimized image */}
+                        {nextSlide && nextPhotoUrl && nextPhotoUrl !== activePhotoUrl && (
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0"
+                          >
+                            <NextImage
+                              key={`preload-${nextSlide.key}`}
+                              src={nextPhotoUrl}
+                              alt=""
+                              fill
+                              loading="eager"
+                              sizes="(max-width: 768px) 92vw, 540px"
+                              unoptimized={shouldBypassImageOptimizer(nextPhotoUrl)}
+                              onLoad={() => loadedUrlsRef.current.add(nextPhotoUrl)}
+                            />
+                          </div>
+                        )}
                       </div>
                       <div className="lw-detail">
                         <div className="lw-desc">

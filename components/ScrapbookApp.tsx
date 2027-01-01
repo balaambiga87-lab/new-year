@@ -13,21 +13,18 @@ export default function ScrapbookApp({ initialContent }: { initialContent: Publi
   const next = (n: number) => setStep((s) => Math.max(s, n));
   const { settings, calendar, note, gallery, music, theme } = initialContent;
 
-  // Preload upcoming section images quietly after initial paint so they don't compete with LCP
+  // Only preload the next section's optional note image quietly after initial paint;
+  // gallery images are loaded on-demand inside Gallery so initial load stays fast.
   useEffect(() => {
-    const urls = [
-      note.imageUrl,
-      ...gallery.items.map((item) => item.imageUrl),
-    ].filter((u): u is string => Boolean(u?.trim()));
+    const noteImg = note.imageUrl?.trim();
+    if (!noteImg) return;
     const timer = window.setTimeout(() => {
-      urls.forEach((url) => {
-        const img = new Image();
-        img.decoding = "async";
-        img.src = url;
-      });
-    }, 350);
+      const img = new Image();
+      img.decoding = "async";
+      img.src = noteImg;
+    }, 450);
     return () => window.clearTimeout(timer);
-  }, [note.imageUrl, gallery.items]);
+  }, [note.imageUrl]);
 
   // Smoothly scroll to the newly unlocked section on the next frame
   useEffect(() => {
