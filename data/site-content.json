@@ -231,8 +231,8 @@
     "audioUrl": "",
     "title": "",
     "artist": "",
-    "clipStart": "1:40",
-    "clipEnd": "2:10",
+    "clipStart": "",
+    "clipEnd": "",
     "description": "The moment this plays, I think of your questionable singing.",
     "playButtonText": "Play your song"
   },
