@@ -120,7 +120,7 @@ function VinylRecord({
   ];
 
   return (
-    <div className="relative flex items-center justify-center py-2">
+    <div className="pointer-events-none relative flex select-none items-center justify-center py-2">
       {/* Rotating vinyl record — CSS animation-play-state pauses cleanly at its exact angle */}
       <div
         className={`vinyl-disc relative grid h-56 w-56 place-items-center rounded-full border-2 border-ink shadow-2xl sm:h-64 sm:w-64 ${
@@ -258,18 +258,20 @@ function SpotifyPlayer({
     setCurrentTime(activeClip?.start ?? 0);
     setDuration(0);
 
-    // If the Spotify Iframe API doesn't become ready quickly (e.g. adblocker), fall back to plain iframe
+    // If the Spotify Iframe API doesn't become ready quickly (e.g. slow mobile network/adblocker), fall back to direct iframe
     readyTimer = window.setTimeout(() => {
       if (!cancelled) {
-        try {
-          controllerRef.current?.destroy();
-        } catch {
-          // ignore
+        if (isReady && controllerRef.current) {
+          try {
+            controllerRef.current.destroy();
+          } catch {
+            // ignore
+          }
         }
         controllerRef.current = null;
         setEmbedMode("fallback");
       }
-    }, 6000);
+    }, 2500);
 
     loadSpotifyIFrameAPI()
       .then((IFrameAPI) => {
@@ -293,6 +295,18 @@ function SpotifyPlayer({
               return;
             }
             controllerRef.current = controller;
+            const createdIframe = embedHostRef.current?.querySelector("iframe");
+            if (createdIframe) {
+              createdIframe.setAttribute(
+                "allow",
+                "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture",
+              );
+              createdIframe.style.width = "100%";
+              createdIframe.style.minWidth = "280px";
+              createdIframe.style.minHeight = "152px";
+              createdIframe.style.display = "block";
+              createdIframe.style.border = "0";
+            }
             controller.addListener("ready", () => {
               if (cancelled) return;
               isReady = true;
@@ -418,9 +432,9 @@ function SpotifyPlayer({
           <ErrorCard title="Clip time needs a fix" message={clipResult.error} />
         </div>
       ) : (
-        <div className="mx-auto w-full max-w-md space-y-4 md:mx-0 md:max-w-lg">
+        <div className="mx-auto w-full min-w-[280px] max-w-md space-y-4 md:mx-0 md:max-w-lg">
           {/* Custom scrapbook control bar synced to real Spotify Iframe API events when available */}
-          <div className="relative rounded-2xl border-2 border-ink bg-paper p-4 shadow-[5px_5px_0_#1d2140]">
+          <div className="relative rounded-2xl border-2 border-ink bg-paper p-3 shadow-[5px_5px_0_#1d2140] sm:p-4">
             <span className="tape" />
             <div className="flex items-center gap-3 pt-1">
               {embedMode === "api" && (
@@ -430,7 +444,7 @@ function SpotifyPlayer({
                   whileTap={{ scale: 0.94 }}
                   onClick={handleTogglePlay}
                   aria-label={isPlaying ? "Pause Spotify track" : "Play Spotify track"}
-                  className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-ink bg-butter text-ink shadow-[3px_3px_0_#1d2140]"
+                  className="hidden h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-ink bg-butter text-ink shadow-[3px_3px_0_#1d2140] md:grid"
                 >
                   {isBuffering ? (
                     <Loader2 size={22} className="animate-spin" />
@@ -455,12 +469,12 @@ function SpotifyPlayer({
                       : isBuffering
                         ? "Buffering from Spotify…"
                         : activeClip && !isPreviewLimited
-                          ? `Press play for ${activeClip.label}`
-                          : "Press play to start the record"
+                          ? `Tap Spotify's play button below for ${activeClip.label}`
+                          : "Tap Spotify's play button below to listen"
                     : embedMode === "fallback"
                       ? activeClip
-                        ? `Favorite part: ${activeClip.label}`
-                        : "Use the Spotify player below to play & pause"
+                        ? `Tap Spotify's play button below (${activeClip.label})`
+                        : "Tap Spotify's play button below to listen"
                       : "Loading Spotify player…"}
                 </p>
               </div>
@@ -526,19 +540,19 @@ function SpotifyPlayer({
               </div>
             )}
 
-            {/* Real Spotify Embedded Player */}
-            <div className="mt-3 overflow-hidden rounded-xl border-2 border-ink/15 bg-ink/5">
+            {/* Real Spotify Embedded Player — min 280px wide, full 152px height, direct tap-to-play */}
+            <div className="relative z-10 mt-3 w-full min-w-[280px] overflow-hidden rounded-xl border-2 border-ink/15 bg-ink/5 pointer-events-auto">
               {embedMode !== "fallback" ? (
-                <div ref={embedHostRef} className="min-h-[152px] w-full" />
+                <div ref={embedHostRef} className="min-h-[152px] w-full min-w-[280px]" />
               ) : (
                 <iframe
                   title={config.title?.trim() || "Spotify track player"}
                   src={fallbackEmbedUrl}
                   width="100%"
                   height="152"
-                  loading="lazy"
+                  loading="eager"
                   allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                  className="block w-full border-0"
+                  className="block min-h-[152px] w-full min-w-[280px] border-0"
                 />
               )}
             </div>
