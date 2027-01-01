@@ -408,7 +408,7 @@ export default function AdminDashboard({
                   { label: "Bouquet Photos", value: `${content.gallery.items.length} items`, tab: "gallery" as TabId },
                   {
                     label: "Music Mode",
-                    value: content.music.type === "spotify" ? "Spotify Embed" : "Uploaded Audio",
+                    value: "Uploaded Audio",
                     tab: "music" as TabId,
                   },
                 ].map((stat) => (
@@ -1002,41 +1002,14 @@ export default function AdminDashboard({
                 </Field>
               </div>
 
-              <div className="flex gap-2 rounded-xl bg-[#f4f6f4] p-1">
-                {(["spotify", "audio"] as const).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => updateMusic({ type: mode })}
-                    className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
-                      content.music.type === mode ? "bg-ink text-white shadow-sm" : "text-ink/70 hover:text-ink"
-                    }`}
-                  >
-                    {mode === "spotify" ? "Spotify Track Link" : "Uploaded Audio File"}
-                  </button>
-                ))}
-              </div>
-
-              {content.music.type === "spotify" ? (
-                <Field
-                  label="Spotify Track URL or URI"
-                  hint="Paste a link from Share > Copy Song Link (e.g. https://open.spotify.com/track/...)."
-                >
-                  <input
-                    className={inputCls}
-                    value={content.music.spotifyUrl}
-                    onChange={(e) => updateMusic({ spotifyUrl: e.target.value })}
-                  />
-                </Field>
-              ) : (
                 <div className="space-y-1.5">
                   <span className="block text-sm font-semibold text-ink/85">Audio File (MP3, WAV, OGG, M4A)</span>
                   <div className="flex gap-2">
                     <input
                       className={inputCls}
                       value={content.music.audioUrl}
-                      placeholder="/api/uploads/... or https://..."
-                      onChange={(e) => updateMusic({ audioUrl: e.target.value })}
+                      placeholder="/music/our-song.mp3"
+                      onChange={(e) => updateMusic({ type: "audio", audioUrl: e.target.value })}
                     />
                     <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-ink/20 bg-[#fafbfa] px-3.5 py-2 text-xs font-semibold hover:bg-ink/5">
                       {uploadingKey === "music" ? (
@@ -1060,7 +1033,6 @@ export default function AdminDashboard({
                     </label>
                   </div>
                 </div>
-              )}
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Song Title">

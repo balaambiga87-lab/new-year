@@ -10,6 +10,7 @@ import {
   Music3,
   Pause,
   Play,
+  RotateCcw,
   Volume1,
   Volume2,
   VolumeX,
@@ -17,92 +18,10 @@ import {
 import { personal } from "@/config/personal";
 import type { MusicSectionContent } from "@/lib/content-types";
 import {
-  formatTime,
-  parseSpotifyTrack,
   resolveClip,
   validateAudioUrl,
   type AudioMusicConfig,
-  type MusicConfig,
-  type SpotifyMusicConfig,
 } from "@/lib/music";
-
-// ---------- Minimal Spotify Embed Iframe API typings ----------
-
-type SpotifyPlaybackEvent = {
-  data: {
-    isPaused: boolean;
-    isBuffering: boolean;
-    position: number;
-    duration: number;
-  };
-};
-
-type SpotifyEmbedController = {
-  togglePlay: () => void;
-  pause: () => void;
-  seek: (seconds: number) => void;
-  destroy: () => void;
-  addListener: (event: string, cb: (e: SpotifyPlaybackEvent) => void) => void;
-};
-
-type SpotifyIFrameAPI = {
-  createController: (
-    element: HTMLElement,
-    options: { uri: string; width?: string | number; height?: string | number; startAt?: number },
-    callback: (controller: SpotifyEmbedController) => void,
-  ) => void;
-};
-
-declare global {
-  interface Window {
-    onSpotifyIframeApiReady?: (IFrameAPI: SpotifyIFrameAPI) => void;
-    __spotifyIFrameAPI?: SpotifyIFrameAPI;
-  }
-}
-
-let spotifyApiPromise: Promise<SpotifyIFrameAPI> | null = null;
-
-function loadSpotifyIFrameAPI(): Promise<SpotifyIFrameAPI> {
-  if (typeof window === "undefined") {
-    return Promise.reject(new Error("Browser only"));
-  }
-  if (window.__spotifyIFrameAPI) {
-    return Promise.resolve(window.__spotifyIFrameAPI);
-  }
-  if (spotifyApiPromise) return spotifyApiPromise;
-
-  spotifyApiPromise = new Promise<SpotifyIFrameAPI>((resolve, reject) => {
-    const timeout = window.setTimeout(() => {
-      spotifyApiPromise = null;
-      reject(new Error("Spotify Iframe API timed out"));
-    }, 5000);
-
-    const prevReady = window.onSpotifyIframeApiReady;
-    window.onSpotifyIframeApiReady = (IFrameAPI) => {
-      window.clearTimeout(timeout);
-      window.__spotifyIFrameAPI = IFrameAPI;
-      prevReady?.(IFrameAPI);
-      resolve(IFrameAPI);
-    };
-
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[src="https://open.spotify.com/embed/iframe-api/v1"]',
-    );
-    if (!existing) {
-      const script = document.createElement("script");
-      script.src = "https://open.spotify.com/embed/iframe-api/v1";
-      script.async = true;
-      script.onerror = () => {
-        window.clearTimeout(timeout);
-        spotifyApiPromise = null;
-        reject(new Error("Failed to load Spotify Iframe API"));
-      };
-      document.head.appendChild(script);
-    }
-  });
-
-  return spotifyApiPromise;
-}
 
 // ---------- Shared decorative vinyl + floating notes ----------
 
@@ -208,362 +127,7 @@ function rangeTrackBackground(percent: number, fillColor = "#ff5a3c") {
   return `linear-gradient(to right, ${fillColor} 0%, ${fillColor} ${clamped}%, #fdfcf5 ${clamped}%, #fdfcf5 100%)`;
 }
 
-// ---------- Option A: Real Spotify Embedded Player ----------
-
-function SpotifyPlayer({
-  config,
-  friendName,
-}: {
-  config: SpotifyMusicConfig;
-  friendName: string;
-}) {
-  const parsed = useMemo(() => parseSpotifyTrack(config.spotifyUrl), [config.spotifyUrl]);
-  const clipResult = useMemo(() => resolveClip(config.clip), [config.clip]);
-  const activeClip = clipResult.ok ? clipResult.clip : null;
-
-  const embedHostRef = useRef<HTMLDivElement | null>(null);
-  const controllerRef = useRef<SpotifyEmbedController | null>(null);
-  const lastSeekAtRef = useRef(0);
-  const endedAtClipRef = useRef(false);
-
-  const [embedMode, setEmbedMode] = useState<"loading" | "api" | "fallback">("loading");
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isBuffering, setIsBuffering] = useState(false);
-  const [currentTime, setCurrentTime] = useState(activeClip?.start ?? 0);
-  const [duration, setDuration] = useState(0);
-  const [isSeeking, setIsSeeking] = useState(false);
-  const [seekPreview, setSeekPreview] = useState(0);
-
-  const isPreviewLimited = Boolean(activeClip && duration > 0 && duration <= activeClip.start);
-  const clipStart = activeClip && !isPreviewLimited ? activeClip.start : 0;
-  const clipEnd =
-    activeClip && !isPreviewLimited && activeClip.end !== undefined
-      ? duration > 0
-        ? Math.min(activeClip.end, duration)
-        : activeClip.end
-      : duration;
-
-  useEffect(() => {
-    if (!parsed.ok || !clipResult.ok) return;
-    let cancelled = false;
-    let isReady = false;
-    let readyTimer: number | undefined;
-    const hostEl = embedHostRef.current;
-
-    lastSeekAtRef.current = 0;
-    endedAtClipRef.current = false;
-    setEmbedMode("loading");
-    setIsPlaying(false);
-    setIsBuffering(false);
-    setCurrentTime(activeClip?.start ?? 0);
-    setDuration(0);
-
-    // If the Spotify Iframe API doesn't become ready quickly (e.g. slow mobile network/adblocker), fall back to direct iframe
-    readyTimer = window.setTimeout(() => {
-      if (!cancelled) {
-        if (isReady && controllerRef.current) {
-          try {
-            controllerRef.current.destroy();
-          } catch {
-            // ignore
-          }
-        }
-        controllerRef.current = null;
-        setEmbedMode("fallback");
-      }
-    }, 2500);
-
-    loadSpotifyIFrameAPI()
-      .then((IFrameAPI) => {
-        if (cancelled || !embedHostRef.current) return;
-        embedHostRef.current.innerHTML = "";
-        IFrameAPI.createController(
-          embedHostRef.current,
-          {
-            uri: parsed.uri,
-            width: "100%",
-            height: 152,
-            ...(activeClip ? { startAt: Math.floor(activeClip.start) } : {}),
-          },
-          (controller) => {
-            if (cancelled) {
-              try {
-                controller.destroy();
-              } catch {
-                // ignore
-              }
-              return;
-            }
-            controllerRef.current = controller;
-            const createdIframe = embedHostRef.current?.querySelector("iframe");
-            if (createdIframe) {
-              createdIframe.setAttribute(
-                "allow",
-                "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture",
-              );
-              createdIframe.style.width = "100%";
-              createdIframe.style.minWidth = "280px";
-              createdIframe.style.minHeight = "152px";
-              createdIframe.style.display = "block";
-              createdIframe.style.border = "0";
-            }
-            controller.addListener("ready", () => {
-              if (cancelled) return;
-              isReady = true;
-              if (readyTimer) window.clearTimeout(readyTimer);
-              setEmbedMode("api");
-            });
-            controller.addListener("playback_update", (e) => {
-              if (cancelled) return;
-              const { isPaused, isBuffering: buffering, position, duration: dur } = e.data;
-              const posSec = Number.isFinite(position) ? position / 1000 : 0;
-              const durSec = Number.isFinite(dur) && dur > 0 ? dur / 1000 : 0;
-              if (durSec > 0) setDuration(durSec);
-
-              const now = Date.now();
-              const canClip = Boolean(activeClip && durSec > activeClip.start);
-
-              if (canClip && activeClip && !isPaused && !buffering) {
-                const targetEnd =
-                  activeClip.end !== undefined ? Math.min(activeClip.end, durSec) : durSec;
-
-                // If user hits play after reaching the clip end or before clip start, jump right to clip start
-                if (endedAtClipRef.current || posSec < activeClip.start - 1) {
-                  if (now - lastSeekAtRef.current > 1200) {
-                    lastSeekAtRef.current = now;
-                    endedAtClipRef.current = false;
-                    setCurrentTime(activeClip.start);
-                    controller.seek(activeClip.start);
-                  }
-                } else if (activeClip.end !== undefined && posSec >= targetEnd - 0.15) {
-                  endedAtClipRef.current = true;
-                  setIsPlaying(false);
-                  setIsBuffering(false);
-                  setCurrentTime(targetEnd);
-                  controller.pause();
-                  return;
-                }
-              }
-
-              setIsPlaying(!isPaused && !buffering);
-              setIsBuffering(Boolean(buffering));
-              if (Number.isFinite(position)) {
-                setCurrentTime(posSec);
-              }
-            });
-          },
-        );
-      })
-      .catch(() => {
-        if (cancelled) return;
-        if (readyTimer) window.clearTimeout(readyTimer);
-        setEmbedMode("fallback");
-      });
-
-    return () => {
-      cancelled = true;
-      if (readyTimer) window.clearTimeout(readyTimer);
-      if (isReady && controllerRef.current) {
-        try {
-          controllerRef.current.pause();
-          controllerRef.current.destroy();
-        } catch {
-          // ignore
-        }
-      }
-      controllerRef.current = null;
-      if (hostEl) hostEl.innerHTML = "";
-    };
-  }, [parsed, clipResult.ok, activeClip]);
-
-  const handleTogglePlay = useCallback(() => {
-    const controller = controllerRef.current;
-    if (!controller) return;
-    if (
-      !isPlaying &&
-      activeClip &&
-      !isPreviewLimited &&
-      duration > activeClip.start &&
-      (endedAtClipRef.current || currentTime < activeClip.start - 0.5 || (activeClip.end !== undefined && currentTime >= clipEnd - 0.2))
-    ) {
-      lastSeekAtRef.current = Date.now();
-      endedAtClipRef.current = false;
-      setCurrentTime(activeClip.start);
-      controller.seek(activeClip.start);
-    }
-    controller.togglePlay();
-  }, [activeClip, clipEnd, currentTime, duration, isPlaying, isPreviewLimited]);
-
-  const windowDuration = clipEnd > clipStart ? clipEnd - clipStart : 0;
-  const rawDisplayed = isSeeking ? seekPreview : Math.max(0, currentTime - clipStart);
-  const clampedDisplayed = windowDuration > 0 ? Math.min(windowDuration, rawDisplayed) : rawDisplayed;
-  const progressPct = windowDuration > 0 ? (clampedDisplayed / windowDuration) * 100 : 0;
-
-  const fallbackEmbedUrl = parsed.ok
-    ? activeClip
-      ? `${parsed.embedUrl}&t=${Math.floor(activeClip.start)}`
-      : parsed.embedUrl
-    : "";
-
-  const handleSpotifySeekCommit = useCallback(
-    (relativeSec: number) => {
-      setIsSeeking(false);
-      endedAtClipRef.current = false;
-      lastSeekAtRef.current = Date.now();
-      const target = Math.max(clipStart, Math.min(clipEnd || relativeSec + clipStart, clipStart + relativeSec));
-      setCurrentTime(target);
-      controllerRef.current?.seek(target);
-    },
-    [clipStart, clipEnd],
-  );
-
-  return (
-    <div className="grid w-full max-w-5xl grid-cols-1 items-center gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-12">
-      <div className="flex justify-center">
-        <VinylRecord label={friendName} isPlaying={isPlaying} />
-      </div>
-
-      {!parsed.ok ? (
-        <div className="flex justify-center md:justify-start">
-          <ErrorCard title="Spotify link needs a fix" message={parsed.error} />
-        </div>
-      ) : !clipResult.ok ? (
-        <div className="flex justify-center md:justify-start">
-          <ErrorCard title="Clip time needs a fix" message={clipResult.error} />
-        </div>
-      ) : (
-        <div className="mx-auto w-full min-w-[280px] max-w-md space-y-4 md:mx-0 md:max-w-lg">
-          {/* Custom scrapbook control bar synced to real Spotify Iframe API events when available */}
-          <div className="relative rounded-2xl border-2 border-ink bg-paper p-3 shadow-[5px_5px_0_#1d2140] sm:p-4">
-            <span className="tape" />
-            <div className="flex items-center gap-3 pt-1">
-              {embedMode === "api" && (
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.06, rotate: -3 }}
-                  whileTap={{ scale: 0.94 }}
-                  onClick={handleTogglePlay}
-                  aria-label={isPlaying ? "Pause Spotify track" : "Play Spotify track"}
-                  className="hidden h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-ink bg-butter text-ink shadow-[3px_3px_0_#1d2140] md:grid"
-                >
-                  {isBuffering ? (
-                    <Loader2 size={22} className="animate-spin" />
-                  ) : isPlaying ? (
-                    <Pause size={22} fill="currentColor" />
-                  ) : (
-                    <Play size={22} fill="currentColor" className="ml-0.5" />
-                  )}
-                </motion.button>
-              )}
-
-              <div className="min-w-0 flex-1 text-left">
-                <p className="truncate font-hand text-2xl font-bold leading-tight text-ink">
-                  {config.title?.trim() || "Spotify Track"}
-                </p>
-                <p className="text-xs font-medium text-ink/65">
-                  {embedMode === "api"
-                    ? isPlaying
-                      ? activeClip && !isPreviewLimited
-                        ? `Playing favorite part (${activeClip.label})`
-                        : "Now spinning via Spotify"
-                      : isBuffering
-                        ? "Buffering from Spotify…"
-                        : activeClip && !isPreviewLimited
-                          ? `Tap Spotify's play button below for ${activeClip.label}`
-                          : "Tap Spotify's play button below to listen"
-                    : embedMode === "fallback"
-                      ? activeClip
-                        ? `Tap Spotify's play button below (${activeClip.label})`
-                        : "Tap Spotify's play button below to listen"
-                      : "Loading Spotify player…"}
-                </p>
-              </div>
-
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <span className="rounded-full border border-ink/20 bg-mint px-2.5 py-0.5 font-hand text-sm font-bold text-ink">
-                  Spotify
-                </span>
-                {activeClip && (
-                  <span className="rounded-full border border-ink/20 bg-butter px-2 py-0.5 font-hand text-xs font-bold text-ink">
-                    {activeClip.label}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {activeClip && (isPreviewLimited || embedMode === "fallback") && (
-              <p className="mt-2.5 rounded-xl border border-dashed border-ink/25 bg-butter/40 px-3 py-1.5 text-left text-xs leading-snug text-ink/85">
-                {isPreviewLimited
-                  ? `Sign in to Spotify in this browser to play the exact ${activeClip.label} clip (Spotify limits guest embeds to a 30s preview).`
-                  : `Sign in to Spotify in this browser to jump to the exact ${activeClip.label} part.`}
-              </p>
-            )}
-
-            {embedMode === "api" && (
-              <div className="mt-3 space-y-1">
-                <input
-                  type="range"
-                  min={0}
-                  max={windowDuration > 0 ? windowDuration : 1}
-                  step={0.1}
-                  value={Math.min(clampedDisplayed, windowDuration > 0 ? windowDuration : 1)}
-                  disabled={windowDuration <= 0}
-                  aria-label="Seek Spotify clip position"
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
-                    setIsSeeking(true);
-                    setSeekPreview(next);
-                  }}
-                  onPointerUp={(e) => handleSpotifySeekCommit(Number((e.target as HTMLInputElement).value))}
-                  onKeyUp={(e) => handleSpotifySeekCommit(Number((e.target as HTMLInputElement).value))}
-                  className="scrap-range w-full"
-                  style={{ background: rangeTrackBackground(progressPct, "#ff5a3c") }}
-                />
-                <div className="flex justify-between font-hand text-base font-bold text-ink/80">
-                  <span>
-                    {activeClip && !isPreviewLimited
-                      ? formatTime(clipStart + clampedDisplayed)
-                      : formatTime(clampedDisplayed)}
-                  </span>
-                  <span>
-                    {windowDuration > 0
-                      ? activeClip && !isPreviewLimited
-                        ? formatTime(clipEnd)
-                        : formatTime(windowDuration)
-                      : activeClip
-                        ? activeClip.end !== undefined
-                          ? formatTime(activeClip.end)
-                          : "--:--"
-                        : "--:--"}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Real Spotify Embedded Player — min 280px wide, full 152px height, direct tap-to-play */}
-            <div className="relative z-10 mt-3 w-full min-w-[280px] overflow-hidden rounded-xl border-2 border-ink/15 bg-ink/5 pointer-events-auto">
-              {embedMode !== "fallback" ? (
-                <div ref={embedHostRef} className="min-h-[152px] w-full min-w-[280px]" />
-              ) : (
-                <iframe
-                  title={config.title?.trim() || "Spotify track player"}
-                  src={fallbackEmbedUrl}
-                  width="100%"
-                  height="152"
-                  loading="eager"
-                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                  className="block min-h-[152px] w-full min-w-[280px] border-0"
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ---------- Option B: Custom HTML5 Audio Player ----------
+// ---------- Custom HTML5 Audio Player ----------
 
 function AudioPlayer({
   config,
@@ -641,7 +205,7 @@ function AudioPlayer({
     }
 
     if (activeClip && duration > 0 && activeClip.start >= duration) {
-      setError(`Clip start (${formatTime(activeClip.start)}) is past the end of this audio file.`);
+      setError("The selected audio clip is past the end of this audio file.");
       return;
     }
 
@@ -662,6 +226,10 @@ function AudioPlayer({
     setIsBuffering(true);
     try {
       await el.play();
+      if (activeClip && el.currentTime < activeClip.start - 0.5) {
+        el.currentTime = activeClip.start;
+        setCurrentTime(activeClip.start);
+      }
     } catch (err) {
       setIsPlaying(false);
       setIsBuffering(false);
@@ -679,6 +247,27 @@ function AudioPlayer({
       setError("Couldn't play this audio file. Check that the file path exists and is valid.");
     }
   }, [validation.ok, clipResult.ok, activeClip, duration]);
+
+  const handleReplay = useCallback(async () => {
+    const el = audioRef.current;
+    if (!el || !validation.ok || !clipResult.ok) return;
+    el.currentTime = clipStart;
+    setCurrentTime(clipStart);
+    setError(null);
+    setIsBuffering(true);
+    try {
+      await el.play();
+      if (activeClip && el.currentTime < activeClip.start - 0.5) {
+        el.currentTime = activeClip.start;
+        setCurrentTime(activeClip.start);
+      }
+    } catch (err) {
+      setIsPlaying(false);
+      setIsBuffering(false);
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setError("Tap play to start the song.");
+    }
+  }, [validation.ok, clipResult.ok, clipStart, activeClip]);
 
   const handleSeekCommit = useCallback(
     (relativeSec: number) => {
@@ -780,7 +369,11 @@ function AudioPlayer({
             }}
             onCanPlay={() => setIsBuffering(false)}
             onWaiting={() => setIsBuffering(true)}
-            onPlaying={() => {
+            onPlaying={(e) => {
+              if (activeClip && e.currentTarget.currentTime < activeClip.start - 0.5) {
+                e.currentTarget.currentTime = activeClip.start;
+                setCurrentTime(activeClip.start);
+              }
               setIsPlaying(true);
               setIsBuffering(false);
               setError(null);
@@ -818,8 +411,8 @@ function AudioPlayer({
           <div className="relative rounded-2xl border-2 border-ink bg-paper p-5 shadow-[5px_5px_0_#1d2140]">
             <span className="tape" />
 
-            {/* Top row: play/pause, song title/artist, format + clip badges */}
-            <div className="flex items-center gap-4 pt-1">
+            {/* Top row: play/pause, replay, song title/artist, format badge */}
+            <div className="flex items-center gap-3 pt-1">
               <motion.button
                 type="button"
                 whileHover={{ scale: 1.07, rotate: -3 }}
@@ -838,6 +431,18 @@ function AudioPlayer({
                 )}
               </motion.button>
 
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.07, rotate: -8 }}
+                whileTap={{ scale: 0.93 }}
+                onClick={handleReplay}
+                aria-label={`Replay ${config.title}`}
+                title="Replay"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-ink bg-paper text-ink shadow-[2px_2px_0_#1d2140] transition hover:bg-mint"
+              >
+                <RotateCcw size={18} strokeWidth={2.3} />
+              </motion.button>
+
               <div className="min-w-0 flex-1 text-left">
                 <p className="truncate font-hand text-3xl font-bold leading-none text-ink">
                   {config.title}
@@ -845,33 +450,24 @@ function AudioPlayer({
                 <p className="mt-1 truncate text-sm text-ink/70">
                   {config.artist ||
                     (isPlaying
-                      ? activeClip
-                        ? `Playing favorite part (${activeClip.label})`
-                        : "Now playing"
+                      ? "Playing our favorite part"
                       : isBuffering
                         ? "Loading audio…"
-                        : activeClip
-                          ? `Press play for ${activeClip.label}`
-                          : "Press play to listen")}
+                        : "Press play to listen")}
                 </p>
               </div>
 
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                {validation.extension && (
+              {validation.extension && (
+                <div className="flex shrink-0 flex-col items-end gap-1">
                   <span className="rounded-full border border-ink/20 bg-mint px-2.5 py-0.5 font-hand text-sm font-bold uppercase text-ink">
                     {validation.extension}
                   </span>
-                )}
-                {activeClip && (
-                  <span className="rounded-full border border-ink/20 bg-butter px-2 py-0.5 font-hand text-xs font-bold text-ink">
-                    {activeClip.label}
-                  </span>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
-            {/* Seek / progress bar */}
-            <div className="mt-5 space-y-1.5">
+            {/* Seek / progress bar (no timestamps shown) */}
+            <div className="mt-5">
               <input
                 type="range"
                 min={0}
@@ -891,20 +487,6 @@ function AudioPlayer({
                 className="scrap-range w-full"
                 style={{ background: rangeTrackBackground(progressPct, "#ff5a3c") }}
               />
-              <div className="flex justify-between font-hand text-lg font-bold text-ink/80">
-                <span aria-label="Current playback time">
-                  {activeClip ? formatTime(clipStart + clampedDisplayed) : formatTime(clampedDisplayed)}
-                </span>
-                <span aria-label="Total duration">
-                  {windowDuration > 0
-                    ? activeClip
-                      ? formatTime(clipEnd)
-                      : formatTime(windowDuration)
-                    : activeClip?.end !== undefined
-                      ? formatTime(activeClip.end)
-                      : "--:--"}
-                </span>
-              </div>
             </div>
 
             {/* Volume row */}
@@ -953,34 +535,32 @@ export default function Song({
   const friendName = friendNameProp?.trim() || personal.friendName;
   const heading = content?.heading ?? "Somehow, this reminds me of you.";
 
-  const music: MusicConfig = content
-    ? content.type === "audio"
-      ? {
-          type: "audio",
-          audioUrl: content.audioUrl,
-          title: content.title || "Our Song",
-          artist: content.artist || undefined,
-          clip: content.clipStart.trim()
-            ? {
-                start: content.clipStart.trim(),
-                ...(content.clipEnd.trim() ? { end: content.clipEnd.trim() } : {}),
-              }
-            : undefined,
-          message: content.description || undefined,
-        }
+  const defaultAudioUrl =
+    personal.music.type === "audio" && personal.music.audioUrl.trim()
+      ? personal.music.audioUrl.trim()
+      : "/music/our-song.mp3";
+
+  const music: AudioMusicConfig = content
+    ? {
+        type: "audio",
+        audioUrl: content.audioUrl?.trim() || defaultAudioUrl,
+        title: content.title?.trim() || "Our Song",
+        artist: content.artist?.trim() || undefined,
+        clip: {
+          start: content.clipStart?.trim() || "1:40",
+          end: content.clipEnd?.trim() || "2:10",
+        },
+        message: content.description || undefined,
+      }
+    : personal.music.type === "audio"
+      ? personal.music
       : {
-          type: "spotify",
-          spotifyUrl: content.spotifyUrl,
-          title: content.title || undefined,
-          clip: content.clipStart.trim()
-            ? {
-                start: content.clipStart.trim(),
-                ...(content.clipEnd.trim() ? { end: content.clipEnd.trim() } : {}),
-              }
-            : undefined,
-          message: content.description || undefined,
-        }
-    : personal.music;
+          type: "audio",
+          audioUrl: defaultAudioUrl,
+          title: personal.music.title || "Our Song",
+          clip: personal.music.clip ?? { start: "1:40", end: "2:10" },
+          message: personal.music.message,
+        };
 
   const noteText = music.message?.trim() || personal.songMessage;
 
@@ -990,19 +570,11 @@ export default function Song({
         {heading}
       </h2>
 
-      {music.type === "spotify" ? (
-        <SpotifyPlayer
-          key={`spotify:${music.spotifyUrl}:${JSON.stringify(music.clip ?? null)}`}
-          config={music}
-          friendName={friendName}
-        />
-      ) : (
-        <AudioPlayer
-          key={`audio:${music.audioUrl}:${JSON.stringify(music.clip ?? null)}`}
-          config={music}
-          friendName={friendName}
-        />
-      )}
+      <AudioPlayer
+        key={`audio:${music.audioUrl}:${JSON.stringify(music.clip ?? null)}`}
+        config={music}
+        friendName={friendName}
+      />
 
       <p className="max-w-sm rotate-1 border-2 border-ink bg-butter p-4 text-center font-hand text-2xl shadow-[4px_4px_0_#1d2140]">
         {noteText}

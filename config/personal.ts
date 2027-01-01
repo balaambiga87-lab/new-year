@@ -28,24 +28,11 @@ export const personal: {
     { src: "/photos/4.svg", caption: "We really thought this was a good idea." },
     { src: "/photos/5.svg", caption: "One for the memories." },
   ],
-  // Choose ONE mode for this friend: "spotify" OR "audio"
-  //
-  // Option A — Spotify (Share > Copy Song Link, or spotify:track:ID URI):
   music: {
-    type: "spotify",
-    spotifyUrl: "https://open.spotify.com/track/0sMveuaRdkEHZpCHpCAhvt?si=3d5cea96226541e7",
-    // Only play this favorite section (seconds or "m:ss"):
+    type: "audio",
+    audioUrl: "/music/our-song.mp3",
+    title: "Our Song",
     clip: { start: "1:40", end: "2:10" },
-    // title: "Optional custom title", // optional — Spotify shows the real track name too
   },
-  //
-  // Option B — Uploaded audio file (put MP3/WAV/OGG/M4A inside public/music/):
-  // music: {
-  //   type: "audio",
-  //   audioUrl: "/music/my-song.mp3",
-  //   title: "Our Song",
-  //   artist: "Optional Artist Name",
-  //   clip: { start: "1:40", end: "2:10" }, // optional — plays only this section
-  // },
   songMessage: "The moment this plays, I think of your questionable singing.",
 };
