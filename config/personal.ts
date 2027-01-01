@@ -32,7 +32,7 @@ export const personal: {
     type: "audio",
     audioUrl: "/music/our-song.mp3",
     title: "Our Song",
-    clip: { start: "1:40", end: "2:10" },
+    clip: { start: "2:48", end: "3:18" },
   },
   songMessage: "The moment this plays, I think of your questionable singing.",
 };

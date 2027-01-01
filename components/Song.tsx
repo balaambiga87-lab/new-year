@@ -547,8 +547,8 @@ export default function Song({
         title: content.title?.trim() || "Our Song",
         artist: content.artist?.trim() || undefined,
         clip: {
-          start: content.clipStart?.trim() || "1:40",
-          end: content.clipEnd?.trim() || "2:10",
+          start: content.clipStart?.trim() || "2:48",
+          end: content.clipEnd?.trim() || "3:18",
         },
         message: content.description || undefined,
       }
@@ -558,7 +558,7 @@ export default function Song({
           type: "audio",
           audioUrl: defaultAudioUrl,
           title: personal.music.title || "Our Song",
-          clip: personal.music.clip ?? { start: "1:40", end: "2:10" },
+          clip: personal.music.clip ?? { start: "2:48", end: "3:18" },
           message: personal.music.message,
         };
 
