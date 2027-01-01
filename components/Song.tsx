@@ -204,18 +204,29 @@ function AudioPlayer({
       return;
     }
 
-    if (activeClip && duration > 0 && activeClip.start >= duration) {
+    const mediaDuration =
+      duration > 0 ? duration : Number.isFinite(el.duration) ? el.duration : 0;
+
+    if (activeClip && mediaDuration > 0 && activeClip.start >= mediaDuration) {
       setError("The selected audio clip is past the end of this audio file.");
       return;
     }
 
-    if (activeClip) {
+    // Ensure desktop browsers begin buffering immediately on interaction
+    if (el.preload !== "auto") {
+      el.preload = "auto";
+    }
+    if (el.readyState === 0 && el.networkState === HTMLMediaElement.NETWORK_EMPTY) {
+      el.load();
+    }
+
+    if (activeClip && el.readyState >= 1) {
       const stopAt =
         activeClip.end !== undefined
-          ? duration > 0
-            ? Math.min(activeClip.end, duration)
+          ? mediaDuration > 0
+            ? Math.min(activeClip.end, mediaDuration)
             : activeClip.end
-          : duration;
+          : mediaDuration;
       if (el.currentTime < activeClip.start - 0.05 || (stopAt > 0 && el.currentTime >= stopAt - 0.1)) {
         el.currentTime = activeClip.start;
         setCurrentTime(activeClip.start);
@@ -229,6 +240,9 @@ function AudioPlayer({
       if (activeClip && el.currentTime < activeClip.start - 0.5) {
         el.currentTime = activeClip.start;
         setCurrentTime(activeClip.start);
+      }
+      if (el.readyState >= 3) {
+        setIsBuffering(false);
       }
     } catch (err) {
       setIsPlaying(false);
@@ -251,8 +265,16 @@ function AudioPlayer({
   const handleReplay = useCallback(async () => {
     const el = audioRef.current;
     if (!el || !validation.ok || !clipResult.ok) return;
-    el.currentTime = clipStart;
-    setCurrentTime(clipStart);
+    if (el.preload !== "auto") {
+      el.preload = "auto";
+    }
+    if (el.readyState === 0 && el.networkState === HTMLMediaElement.NETWORK_EMPTY) {
+      el.load();
+    }
+    if (el.readyState >= 1) {
+      el.currentTime = clipStart;
+      setCurrentTime(clipStart);
+    }
     setError(null);
     setIsBuffering(true);
     try {
@@ -260,6 +282,9 @@ function AudioPlayer({
       if (activeClip && el.currentTime < activeClip.start - 0.5) {
         el.currentTime = activeClip.start;
         setCurrentTime(activeClip.start);
+      }
+      if (el.readyState >= 3) {
+        setIsBuffering(false);
       }
     } catch (err) {
       setIsPlaying(false);
@@ -365,9 +390,21 @@ function AudioPlayer({
             }}
             onDurationChange={(e) => {
               const dur = e.currentTarget.duration;
-              if (Number.isFinite(dur)) setDuration(dur);
+              if (Number.isFinite(dur)) {
+                setDuration(dur);
+                if (activeClip && activeClip.start < dur && e.currentTarget.currentTime < activeClip.start) {
+                  e.currentTarget.currentTime = activeClip.start;
+                  setCurrentTime(activeClip.start);
+                }
+              }
             }}
             onCanPlay={() => setIsBuffering(false)}
+            onCanPlayThrough={() => setIsBuffering(false)}
+            onSeeked={(e) => {
+              if (e.currentTarget.readyState >= 3) {
+                setIsBuffering(false);
+              }
+            }}
             onWaiting={() => setIsBuffering(true)}
             onPlaying={(e) => {
               if (activeClip && e.currentTarget.currentTime < activeClip.start - 0.5) {
@@ -392,7 +429,13 @@ function AudioPlayer({
             onTimeUpdate={(e) => {
               if (isSeeking) return;
               const t = e.currentTarget.currentTime;
-              if (activeClip?.end !== undefined && duration > 0 && t >= Math.min(activeClip.end, duration)) {
+              const mediaDur =
+                duration > 0
+                  ? duration
+                  : Number.isFinite(e.currentTarget.duration)
+                    ? e.currentTarget.duration
+                    : 0;
+              if (activeClip?.end !== undefined && mediaDur > 0 && t >= Math.min(activeClip.end, mediaDur)) {
                 e.currentTarget.pause();
                 e.currentTarget.currentTime = clipStart;
                 setCurrentTime(clipStart);
